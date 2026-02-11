@@ -1,0 +1,28 @@
+[Cc]onfig/
+[Oo]bj/
+[Bb]in/
+[Vv]s/
+.vs/
+*.user
+*.userosscache
+*.sln.doccache
+.vscode/
+
+# Build results
+[Bb]in/
+[Oo]bj/
+
+# OS generated files
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# User-specific files
+*.user
+*.userosscache
+*.sln.doccache
+*.suo
+
+# Project specific
+appsettings.Development.json
+build_errors.txt

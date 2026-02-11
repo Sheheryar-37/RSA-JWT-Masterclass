@@ -1,0 +1,6 @@
+@SecurityMasterProject_HostAddress = http://localhost:5031
+
+GET {{SecurityMasterProject_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
