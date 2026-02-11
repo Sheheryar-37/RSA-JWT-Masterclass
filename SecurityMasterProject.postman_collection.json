@@ -1,114 +1,299 @@
 {
     "info": {
         "_postman_id": "8d3e92a1-1234-5678-9abc-def012345678",
-        "name": "Security Master Project",
-        "description": "Collection for testing RSA/JWT/JWKS validation endpoints.",
+        "name": "RSA-JWT-Masterclass",
+        "description": "Comprehensive collection for testing RSA, JWT, Encryption, and Digital Signatures.",
         "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
     },
     "item": [
         {
-            "name": "1. Generate Token",
-            "event": [
+            "name": "1. JWT & JWKS",
+            "item": [
                 {
-                    "listen": "test",
-                    "script": {
-                        "exec": [
-                            "var jsonData = pm.response.json();",
-                            "pm.environment.set(\"jwt_token\", jsonData.token);"
-                        ],
-                        "type": "text/javascript"
-                    }
-                }
-            ],
-            "request": {
-                "method": "GET",
-                "header": [],
-                "url": {
-                    "raw": "http://localhost:5000/api/Security/generate?username=ProUser",
-                    "protocol": "http",
-                    "host": [
-                        "localhost"
-                    ],
-                    "port": "5000",
-                    "path": [
-                        "api",
-                        "Security",
-                        "generate"
-                    ],
-                    "query": [
+                    "name": "1.1 Generate Token",
+                    "event": [
                         {
-                            "key": "username",
-                            "value": "ProUser"
+                            "listen": "test",
+                            "script": {
+                                "exec": [
+                                    "var jsonData = pm.response.json();",
+                                    "pm.environment.set(\"jwt_token\", jsonData.token);"
+                                ],
+                                "type": "text/javascript"
+                            }
                         }
-                    ]
-                }
-            },
-            "response": []
-        },
-        {
-            "name": "2. Get JWKS (Public Key)",
-            "event": [
-                {
-                    "listen": "test",
-                    "script": {
-                        "exec": [
-                            "var jsonData = pm.response.json();",
-                            "pm.environment.set(\"jwk_n\", jsonData.keys[0].n);",
-                            "pm.environment.set(\"jwk_e\", jsonData.keys[0].e);"
-                        ],
-                        "type": "text/javascript"
-                    }
-                }
-            ],
-            "request": {
-                "method": "GET",
-                "header": [],
-                "url": {
-                    "raw": "http://localhost:5000/api/Security/jwks",
-                    "protocol": "http",
-                    "host": [
-                        "localhost"
                     ],
-                    "port": "5000",
-                    "path": [
-                        "api",
-                        "Security",
-                        "jwks"
-                    ]
-                }
-            },
-            "response": []
-        },
-        {
-            "name": "3. Validate via JWKS",
-            "request": {
-                "method": "POST",
-                "header": [
-                    {
-                        "key": "Content-Type",
-                        "value": "application/json"
-                    }
-                ],
-                "body": {
-                    "mode": "raw",
-                    "raw": "{\n    \"token\": \"{{jwt_token}}\",\n    \"modulus\": \"{{jwk_n}}\",\n    \"exponent\": \"{{jwk_e}}\"\n}"
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "http://localhost:5000/api/Security/generate?username=ProUser",
+                            "protocol": "http",
+                            "host": [
+                                "localhost"
+                            ],
+                            "port": "5000",
+                            "path": [
+                                "api",
+                                "Security",
+                                "generate"
+                            ],
+                            "query": [
+                                {
+                                    "key": "username",
+                                    "value": "ProUser"
+                                }
+                            ]
+                        }
+                    },
+                    "response": []
                 },
-                "url": {
-                    "raw": "http://localhost:5000/api/Security/validate/jwks",
-                    "protocol": "http",
-                    "host": [
-                        "localhost"
+                {
+                    "name": "1.2 Get JWKS (Public Key)",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "exec": [
+                                    "var jsonData = pm.response.json();",
+                                    "pm.environment.set(\"jwk_n\", jsonData.Keys[0].N);",
+                                    "pm.environment.set(\"jwk_e\", jsonData.Keys[0].E);"
+                                ],
+                                "type": "text/javascript"
+                            }
+                        }
                     ],
-                    "port": "5000",
-                    "path": [
-                        "api",
-                        "Security",
-                        "validate",
-                        "jwks"
-                    ]
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "http://localhost:5000/api/Security/jwks",
+                            "protocol": "http",
+                            "host": [
+                                "localhost"
+                            ],
+                            "port": "5000",
+                            "path": [
+                                "api",
+                                "Security",
+                                "jwks"
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "1.3 Validate via JWKS",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"token\": \"{{jwt_token}}\",\n    \"modulus\": \"{{jwk_n}}\",\n    \"exponent\": \"{{jwk_e}}\"\n}"
+                        },
+                        "url": {
+                            "raw": "http://localhost:5000/api/Security/validate/jwks",
+                            "protocol": "http",
+                            "host": [
+                                "localhost"
+                            ],
+                            "port": "5000",
+                            "path": [
+                                "api",
+                                "Security",
+                                "validate",
+                                "jwks"
+                            ]
+                        }
+                    },
+                    "response": []
                 }
-            },
-            "response": []
+            ]
+        },
+        {
+            "name": "2. Asymmetric Data Protection",
+            "item": [
+                {
+                    "name": "2.1 Encrypt (Public Key)",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "exec": [
+                                    "var jsonData = pm.response.json();",
+                                    "pm.environment.set(\"cipher_text\", jsonData.cipherText);"
+                                ],
+                                "type": "text/javascript"
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"data\": \"Secret Masterclass Message\"\n}"
+                        },
+                        "url": {
+                            "raw": "http://localhost:5000/api/Security/encrypt",
+                            "protocol": "http",
+                            "host": [
+                                "localhost"
+                            ],
+                            "port": "5000",
+                            "path": [
+                                "api",
+                                "Security",
+                                "encrypt"
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "2.2 Decrypt (Private Key)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"data\": \"{{cipher_text}}\"\n}"
+                        },
+                        "url": {
+                            "raw": "http://localhost:5000/api/Security/decrypt",
+                            "protocol": "http",
+                            "host": [
+                                "localhost"
+                            ],
+                            "port": "5000",
+                            "path": [
+                                "api",
+                                "Security",
+                                "decrypt"
+                            ]
+                        }
+                    },
+                    "response": []
+                }
+            ]
+        },
+        {
+            "name": "3. Digital Signatures",
+            "item": [
+                {
+                    "name": "3.1 Sign Data",
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "exec": [
+                                    "var jsonData = pm.response.json();",
+                                    "pm.environment.set(\"data_signature\", jsonData.signature);"
+                                ],
+                                "type": "text/javascript"
+                            }
+                        }
+                    ],
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"data\": \"Important Contract Data\"\n}"
+                        },
+                        "url": {
+                            "raw": "http://localhost:5000/api/Security/sign",
+                            "protocol": "http",
+                            "host": [
+                                "localhost"
+                            ],
+                            "port": "5000",
+                            "path": [
+                                "api",
+                                "Security",
+                                "sign"
+                            ]
+                        }
+                    },
+                    "response": []
+                },
+                {
+                    "name": "3.2 Verify Signature",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"data\": \"Important Contract Data\",\n    \"signature\": \"{{data_signature}}\"\n}"
+                        },
+                        "url": {
+                            "raw": "http://localhost:5000/api/Security/verify",
+                            "protocol": "http",
+                            "host": [
+                                "localhost"
+                            ],
+                            "port": "5000",
+                            "path": [
+                                "api",
+                                "Security",
+                                "verify"
+                            ]
+                        }
+                    },
+                    "response": []
+                }
+            ]
+        },
+        {
+            "name": "4. Metadata",
+            "item": [
+                {
+                    "name": "4.1 Get Key Info",
+                    "request": {
+                        "method": "GET",
+                        "header": [],
+                        "url": {
+                            "raw": "http://localhost:5000/api/Security/key-info",
+                            "protocol": "http",
+                            "host": [
+                                "localhost"
+                            ],
+                            "port": "5000",
+                            "path": [
+                                "api",
+                                "Security",
+                                "key-info"
+                            ]
+                        }
+                    },
+                    "response": []
+                }
+            ]
         }
     ],
     "variable": [
@@ -122,6 +307,14 @@
         },
         {
             "key": "jwk_e",
+            "value": ""
+        },
+        {
+            "key": "cipher_text",
+            "value": ""
+        },
+        {
+            "key": "data_signature",
             "value": ""
         }
     ]
