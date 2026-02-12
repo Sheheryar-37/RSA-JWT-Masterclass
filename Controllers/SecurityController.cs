@@ -30,24 +30,73 @@ namespace SecurityMasterProject.Controllers
             return Ok(new TokenResponse { Token = token, ValidationMethod = "RSA-Signed" });
         }
 
+        [HttpGet("generate-self-contained")]
+        public IActionResult GenerateSelfContainedToken(string username = "ProUser")
+        {
+            string methodName = nameof(GenerateSelfContainedToken);
+            _logger.LogInformation("[{ClassName}.{MethodName}] HTTP GET called for self-contained token: {Username}", nameof(SecurityController), methodName, username);
+            var token = _rsaService.GenerateSelfContainedToken(username);
+            return Ok(new TokenResponse { Token = token, ValidationMethod = "RSA-Signed-SelfContained (JWK Header)" });
+        }
+
+        [HttpPost("validate")]
+        public IActionResult ValidateToken([FromBody] SimpleTokenRequest request)
+        {
+            string methodName = nameof(ValidateToken);
+            _logger.LogInformation("[{ClassName}.{MethodName}] HTTP POST called for simple validation.", nameof(SecurityController), methodName);
+            
+            var isValid = _rsaService.ValidateToken(request.Token);
+            if (isValid) 
+                return Ok(new { IsValid = true, Message = "Token is valid and issued by this server." });
+            
+            return Unauthorized(new { IsValid = false, Message = "Token is invalid or expired." });
+        }
+
         [HttpPost("validate/jwks")]
         public IActionResult ValidateJwks([FromBody] TokenRequest request)
         {
             string methodName = nameof(ValidateJwks);
-            _logger.LogInformation("[{ClassName}.{MethodName}] HTTP POST called.", nameof(SecurityController), methodName);
+            _logger.LogInformation("[{ClassName}.{MethodName}] HTTP POST called for JWKS validation.", nameof(SecurityController), methodName);
             
             var isValid = _rsaService.ValidateWithJwks(request.Token, request.Modulus, request.Exponent);
-            if (isValid) return Ok("Token is Mathematically Valid!");
+            if (isValid) 
+                return Ok(new { IsValid = true, Message = "Token is mathematically valid!" });
             
-            _logger.LogWarning("[{ClassName}.{MethodName}] Validation failed.", nameof(SecurityController), methodName);
-            return Unauthorized("Invalid Signature or Exists!");
+            _logger.LogWarning("[{ClassName}.{MethodName}] JWKS Validation failed.", nameof(SecurityController), methodName);
+            return Unauthorized(new { IsValid = false, Message = "Signature verification failed." });
+        }
+
+        [HttpPost("validate/certificate")]
+        public IActionResult ValidateCertificate([FromBody] CertificateTokenRequest request)
+        {
+            string methodName = nameof(ValidateCertificate);
+            _logger.LogInformation("[{ClassName}.{MethodName}] HTTP POST called for Certificate validation.", nameof(SecurityController), methodName);
+            
+            var isValid = _rsaService.ValidateWithCertificate(request.Token, request.CertificateBase64);
+            if (isValid) 
+                return Ok(new { IsValid = true, Message = "Token is valid according to the provided Certificate!" });
+            
+            return Unauthorized(new { IsValid = false, Message = "Certificate signature verification failed." });
+        }
+
+        [HttpPost("validate/pem")]
+        public IActionResult ValidatePem([FromBody] PemTokenRequest request)
+        {
+            string methodName = nameof(ValidatePem);
+            _logger.LogInformation("[{ClassName}.{MethodName}] HTTP POST called for PEM validation.", nameof(SecurityController), methodName);
+            
+            var isValid = _rsaService.ValidateWithPemContent(request.Token, request.PemContent);
+            if (isValid) 
+                return Ok(new { IsValid = true, Message = "Token is valid according to the provided PEM key!" });
+            
+            return Unauthorized(new { IsValid = false, Message = "PEM signature verification failed." });
         }
 
         [HttpGet("jwks")]
         public IActionResult GetJwks()
         {
             string methodName = nameof(GetJwks);
-            _logger.LogInformation("[{ClassName}.{MethodName}] HTTP GET called.", nameof(SecurityController), methodName);
+            _logger.LogInformation("[{ClassName}.{MethodName}] HTTP GET called for JWKS.", nameof(SecurityController), methodName);
             var jwks = _rsaService.GetPublicKeyAsJwks();
             return Content(jwks, "application/json");
         }
@@ -68,8 +117,16 @@ namespace SecurityMasterProject.Controllers
         {
             string methodName = nameof(Decrypt);
             _logger.LogInformation("[{ClassName}.{MethodName}] HTTP POST called for decryption.", nameof(SecurityController), methodName);
-            var plainText = _rsaService.Decrypt(request.Data);
-            return Ok(new { PlainText = plainText });
+            try
+            {
+                var plainText = _rsaService.Decrypt(request.Data);
+                return Ok(new { PlainText = plainText });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError("[{ClassName}.{MethodName}] Decryption failed.", nameof(SecurityController), methodName);
+                return BadRequest(new { Error = "Decryption failed", Message = ex.Message });
+            }
         }
 
         // --- 3. DATA SIGNING ---
@@ -92,6 +149,36 @@ namespace SecurityMasterProject.Controllers
             return Ok(new { IsValid = isValid });
         }
 
+        [HttpPost("encrypt-external")]
+        public IActionResult EncryptExternal([FromBody] ExternalEncryptRequest request)
+        {
+            string methodName = nameof(EncryptExternal);
+            _logger.LogInformation("[{ClassName}.{MethodName}] HTTP POST for external encryption simulation.", nameof(SecurityController), methodName);
+            var cipher = _rsaService.EncryptWithExternalKey(request.Data, request.Modulus, request.Exponent);
+            return Ok(new { CipherText = cipher, TargetKeyId = "JWK-Manual-Input" });
+        }
+
+        [HttpPost("secure-consume")]
+        public IActionResult SecureConsume([FromBody] SecureConsumeRequest request)
+        {
+            string methodName = nameof(SecureConsume);
+            _logger.LogInformation("[{ClassName}.{MethodName}] HTTP POST for integrated Security Flow.", nameof(SecurityController), methodName);
+            
+            var (isValid, decryptedData, subject) = _rsaService.ValidateAndDecrypt(request.Token, request.CipherText);
+            
+            if (isValid)
+            {
+                return Ok(new 
+                { 
+                    Status = "Success",
+                    Identity = subject,
+                    SecretData = decryptedData 
+                });
+            }
+
+            return Unauthorized(new { Status = "Access Denied", Message = "Identity verification failed or decryption failed." });
+        }
+
         // --- 4. METADATA ---
 
         [HttpGet("key-info")]
@@ -102,25 +189,14 @@ namespace SecurityMasterProject.Controllers
             var info = _rsaService.GetKeyDetails();
             return Ok(info);
         }
-    }
 
-    // --- MODELS ---
-
-    public class TokenRequest
-    {
-        public string Token { get; set; } = string.Empty;
-        public string Modulus { get; set; } = string.Empty;
-        public string Exponent { get; set; } = string.Empty;
-    }
-
-    public class DataRequest
-    {
-        public string Data { get; set; } = string.Empty;
-    }
-
-    public class VerificationRequest
-    {
-        public string Data { get; set; } = string.Empty;
-        public string Signature { get; set; } = string.Empty;
+        [HttpGet("public-key")]
+        public IActionResult GetPublicKey()
+        {
+            string methodName = nameof(GetPublicKey);
+            _logger.LogInformation("[{ClassName}.{MethodName}] HTTP GET called for PEM public key export.", nameof(SecurityController), methodName);
+            var pem = _rsaService.GetPublicCertificate();
+            return Ok(new { PublicKeyPem = pem, Format = "PEM (SubjectPublicKeyInfo)", Usage = "Paste into jwt.io or any RSA verifier" });
+        }
     }
 }

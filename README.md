@@ -7,7 +7,8 @@ Welcome to the **RSA-JWT-Masterclass** demonstration project. This API is design
 ## 🚀 Getting Started
 1. Open this project in Visual Studio or VS Code.
 2. Run `dotnet run` or press F5.
-3. Open the **Swagger UI** (usually at `http://localhost:5000/swagger`).
+3. Open the **Swagger UI** at `http://localhost:5031/swagger`.
+4. The JWT Issuer is `http://localhost:5031` — tokens generated here will use this as the `iss` claim.
 
 ---
 
@@ -31,10 +32,11 @@ Standard way to share public keys. Instead of sending a file, you expose a JSON 
 ```
 
 ### 3. Validation Methods in this Project
-Check `RsaService.cs` to see three different ways we validate:
-1. **JWKS Mode**: We manually take `n` and `e` and build the key.
-2. **Certificate Mode**: We take a Base64 certificate and let .NET extract the key.
-3. **PEM Mode**: we read a physical `.pem` file from the disk.
+Check `RsaService.cs` to see four different ways we validate:
+1. **Simple Mode**: Server validates the token using its own internal private key.
+2. **JWKS Mode**: We manually take `n` and `e` and build the key.
+3. **Certificate Mode**: We take a Base64 certificate and let .NET extract the key.
+4. **PEM Mode**: We accept a raw PEM-formatted public key string for validation.
 
 ---
 
@@ -53,6 +55,12 @@ To generate a certificate for testing on your local machine:
    openssl req -x509 -newkey rsa:2048 -keyout key.pem -out cert.pem -days 365 -nodes
    ```
 3. `cert.pem` is your "Badge" (Public). `key.pem` is your "Secret" (Private).
+
+## 🧪 Postman & GitHub Integration
+Keep your API tests in sync and version-controlled. 
+- [Postman-GitHub Setup Guide](file:///d:/.SheheryarAli/SecurityMasterProject/POSTMAN_INTEGRATION.md)
+> [!TIP]
+> The Postman collection uses a `{{base_url}}` variable (default: `http://localhost:5031`). If your app runs on a different port, just update it in the collection variables!
 
 ---
 

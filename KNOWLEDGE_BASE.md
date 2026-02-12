@@ -9,10 +9,15 @@ The **Security Master Project** was built to provide "Depth Knowledge" in modern
 
 ## 🚀 Scope
 - **Identity Provider (IdP)**: Demonstrating how a server (like Kong or OneCert) signs tokens.
-- **Verification Modes**: Implementing three distinct ways to validate trust:
-  1. **JWKS (JSON Web Key Set)**: Mathematical verification using raw Modulus (n) and Exponent (e).
-  2. **Certificates (X.509)**: Verification using the "Badge" (Public Key Certificate).
-  3. **PEM Files**: Loading keys from physical disk.
+- **Self-Contained JWTs**: Tokens with the public key (JWK) embedded in the header for offline verification and easy debugging on `jwt.io`.
+- **Verification Modes**: Implementing four distinct ways to validate trust:
+  1. **Simple (Internal Key)**: Server-side validation using the private key.
+  2. **JWKS (JSON Web Key Set)**: Mathematical verification using raw Modulus (n) and Exponent (e).
+  3. **Certificates (X.509)**: Verification using a Base64-encoded public key certificate.
+  4. **PEM Content**: Verification using a raw RSA Public Key in PEM format.
+- **Data Protection**: Asymmetric encryption/decryption using RSA-OAEP-256.
+- **Digital Signatures**: Raw data signing and verification for integrity/non-repudiation.
+- **Secure Consume**: Combined flow that validates a JWT AND decrypts data in a single call.
 - **Educational Context**: Line-by-line comments explaining *why* the code is written this way.
 
 ## 🧠 Key Logic & Analogies Discussed
@@ -30,13 +35,37 @@ To make complex security easy to understand, we established the following:
 
 ## 🛠 Project Architecture
 - **No Database**: Uses memory-based singleton services for demo clarity.
-- **Controllers**: `SecurityController` exposes endpoints for tokenization and validation.
-- **Services**: `RsaService` is the heart of the project, containing the logic for all three validation modes.
+- **Controllers**: `SecurityController` exposes 15 endpoints for tokenization, validation, encryption, signing, and metadata.
+- **Services**: `RsaService` is the heart of the project, containing the logic for all validation modes.
+- **Models**: `SecurityDtos.cs` and `SecurityModels.cs` define the API contracts.
+
+## 📊 Complete API Surface (15 Endpoints)
+| Category | Endpoint | Method |
+| :--- | :--- | :--- |
+| Token Ops | `/api/Security/generate` | GET |
+| Token Ops | `/api/Security/generate-self-contained` | GET |
+| Token Ops | `/api/Security/jwks` | GET |
+| Validation | `/api/Security/validate` | POST |
+| Validation | `/api/Security/validate/jwks` | POST |
+| Validation | `/api/Security/validate/certificate` | POST |
+| Validation | `/api/Security/validate/pem` | POST |
+| Encryption | `/api/Security/encrypt` | POST |
+| Encryption | `/api/Security/decrypt` | POST |
+| Encryption | `/api/Security/encrypt-external` | POST |
+| Signing | `/api/Security/sign` | POST |
+| Signing | `/api/Security/verify` | POST |
+| Combined | `/api/Security/secure-consume` | POST |
+| Metadata | `/api/Security/key-info` | GET |
+| Metadata | `/api/Security/public-key` | GET |
 
 ## 📝 Ongoing Scope & Next Steps
 - [x] Initial RSA/JWT Setup.
-- [x] JWKS/Certificate validation logic.
-- [x] Postman collection for live testing.
+- [x] JWKS/Certificate/PEM validation logic.
+- [x] Self-Contained JWT (JWK Header) implementation.
+- [x] Asymmetric Encryption & Digital Signatures.
+- [x] Combined Secure Consume flow.
+- [x] Postman collection for live testing (16 requests).
+- [x] Comprehensive documentation (README, TECHNICAL_DOCS, KNOWLEDGE_BASE).
 - [ ] Add Entitlement/Role-based authorization (RBAC) deeper layers.
 - [ ] Implement Key Rotation simulations.
 

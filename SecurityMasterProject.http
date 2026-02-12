@@ -1,6 +1,109 @@
-@SecurityMasterProject_HostAddress = http://localhost:5031
+@base_url = http://localhost:5031
 
-GET {{SecurityMasterProject_HostAddress}}/weatherforecast/
+### 1. Generate Token
+GET {{base_url}}/api/Security/generate?username=ProUser
 Accept: application/json
 
-###
+### 2. Generate Self-Contained Token
+GET {{base_url}}/api/Security/generate-self-contained?username=ProUser
+Accept: application/json
+
+### 3. Get JWKS (Public Key)
+GET {{base_url}}/api/Security/jwks
+Accept: application/json
+
+### 4. Get Key Info
+GET {{base_url}}/api/Security/key-info
+Accept: application/json
+
+### 4b. Export Public Key (PEM)
+GET {{base_url}}/api/Security/public-key
+Accept: application/json
+
+### 5. Simple Validation
+POST {{base_url}}/api/Security/validate
+Content-Type: application/json
+
+{
+    "token": "PASTE_TOKEN_HERE"
+}
+
+### 6. JWKS Validation
+POST {{base_url}}/api/Security/validate/jwks
+Content-Type: application/json
+
+{
+    "token": "PASTE_TOKEN_HERE",
+    "modulus": "PASTE_N_HERE",
+    "exponent": "AQAB"
+}
+
+### 7. Certificate Validation
+POST {{base_url}}/api/Security/validate/certificate
+Content-Type: application/json
+
+{
+    "token": "PASTE_TOKEN_HERE",
+    "certificateBase64": "PASTE_CERT_BASE64_HERE"
+}
+
+### 8. PEM Validation
+POST {{base_url}}/api/Security/validate/pem
+Content-Type: application/json
+
+{
+    "token": "PASTE_TOKEN_HERE",
+    "pemContent": "-----BEGIN PUBLIC KEY-----\nPASTE_PEM_HERE\n-----END PUBLIC KEY-----"
+}
+
+### 9. Encrypt
+POST {{base_url}}/api/Security/encrypt
+Content-Type: application/json
+
+{
+    "data": "Secret Masterclass Message"
+}
+
+### 10. Decrypt
+POST {{base_url}}/api/Security/decrypt
+Content-Type: application/json
+
+{
+    "data": "PASTE_CIPHER_TEXT_HERE"
+}
+
+### 11. Sign Data
+POST {{base_url}}/api/Security/sign
+Content-Type: application/json
+
+{
+    "data": "Important Contract Data"
+}
+
+### 12. Verify Signature
+POST {{base_url}}/api/Security/verify
+Content-Type: application/json
+
+{
+    "data": "Important Contract Data",
+    "signature": "PASTE_SIGNATURE_HERE"
+}
+
+### 13. Encrypt External (Third Party)
+POST {{base_url}}/api/Security/encrypt-external
+Content-Type: application/json
+
+{
+    "data": "Top Secret Message",
+    "modulus": "PASTE_N_HERE",
+    "exponent": "AQAB"
+}
+
+### 14. Secure Consume (Validate + Decrypt)
+POST {{base_url}}/api/Security/secure-consume
+Content-Type: application/json
+
+{
+    "token": "PASTE_TOKEN_HERE",
+    "cipherText": "PASTE_CIPHER_HERE"
+}

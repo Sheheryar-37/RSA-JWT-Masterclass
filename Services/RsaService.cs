@@ -20,6 +20,7 @@ namespace SecurityMasterProject.Services
         // We generate a single RSA key pair for this demo
         private readonly RSA _privateRsa;
         private readonly string _keyId = "masterclass-key-2026";
+        private readonly string _issuer = "http://localhost:5031";
 
         public RsaService(ILogger<RsaService> logger)
         {
@@ -44,7 +45,7 @@ namespace SecurityMasterProject.Services
             {
                 Subject = new ClaimsIdentity(new[] { new Claim(ClaimTypes.Name, username) }),
                 Expires = DateTime.UtcNow.AddHours(1),
-                Issuer = "SecurityMasterclass",
+                Issuer = _issuer,
                 Audience = "ProDevelopers",
                 SigningCredentials = credentials
             };
@@ -56,7 +57,76 @@ namespace SecurityMasterProject.Services
             return tokenString;
         }
 
-        // --- SECTION 2: VALIDATION (Mode 1 - JWKS) ---
+        public string GenerateSelfContainedToken(string username)
+        {
+            string methodName = nameof(GenerateSelfContainedToken);
+            _logger.LogInformation("[{ClassName}.{MethodName}] Generating Self-Contained JWT (with JWK header) for user: {Username}", nameof(RsaService), methodName, username);
+
+            var handler = new JwtSecurityTokenHandler();
+            var securityKey = new RsaSecurityKey(_privateRsa) { KeyId = _keyId };
+            var credentials = new SigningCredentials(securityKey, SecurityAlgorithms.RsaSha256);
+
+            // Create the JWK for the header
+            var parameters = _privateRsa.ExportParameters(false);
+            var jwkHeader = new Dictionary<string, object>
+            {
+                { "kty", "RSA" },
+                { "use", "sig" },
+                { "kid", _keyId },
+                { "alg", "RS256" },
+                { "n", Base64UrlEncoder.Encode(parameters.Modulus) },
+                { "e", Base64UrlEncoder.Encode(parameters.Exponent) }
+            };
+
+            var header = new JwtHeader(credentials);
+            header["jwk"] = jwkHeader;
+
+            var payload = new JwtPayload(
+                issuer: _issuer,
+                audience: "ProDevelopers",
+                claims: new[] { new Claim(ClaimTypes.Name, username) },
+                notBefore: null,
+                expires: DateTime.UtcNow.AddHours(1)
+            );
+
+            var token = new JwtSecurityToken(header, payload);
+            var tokenString = handler.WriteToken(token);
+
+            _logger.LogInformation("[{ClassName}.{MethodName}] Self-Contained Token generated successfully.", nameof(RsaService), methodName);
+            return tokenString;
+        }
+
+        // --- SECTION 2: VALIDATION (Simple Mode - Internal Key) ---
+        public bool ValidateToken(string token)
+        {
+            string methodName = nameof(ValidateToken);
+            _logger.LogInformation("[{ClassName}.{MethodName}] Internal key validation requested.", nameof(RsaService), methodName);
+            
+            try
+            {
+                var handler = new JwtSecurityTokenHandler();
+                var validationParameters = new TokenValidationParameters
+                {
+                    ValidateIssuer = true,
+                    ValidIssuer = _issuer,
+                    ValidateAudience = true,
+                    ValidAudience = "ProDevelopers",
+                    ValidateLifetime = true,
+                    IssuerSigningKey = new RsaSecurityKey(_privateRsa)
+                };
+
+                var principal = handler.ValidateToken(token, validationParameters, out _);
+                _logger.LogInformation("[{ClassName}.{MethodName}] Internal validation SUCCESS for Subject: {Subject}", nameof(RsaService), methodName, principal.Identity?.Name);
+                return true;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning("[{ClassName}.{MethodName}] Internal validation FAILURE: {Message}", nameof(RsaService), methodName, ex.Message);
+                return false;
+            }
+        }
+
+        // --- SECTION 3: VALIDATION (Educational Mode - External JWKS) ---
         public bool ValidateWithJwks(string token, string modulus, string exponent)
         {
             string methodName = nameof(ValidateWithJwks);
@@ -74,7 +144,7 @@ namespace SecurityMasterProject.Services
                 var validationParameters = new TokenValidationParameters
                 {
                     ValidateIssuer = true,
-                    ValidIssuer = "SecurityMasterclass",
+                    ValidIssuer = _issuer,
                     ValidateAudience = true,
                     ValidAudience = "ProDevelopers",
                     ValidateLifetime = true,
@@ -106,7 +176,7 @@ namespace SecurityMasterProject.Services
                 var validationParameters = new TokenValidationParameters
                 {
                     ValidateIssuer = true,
-                    ValidIssuer = "SecurityMasterclass",
+                    ValidIssuer = _issuer,
                     IssuerSigningKey = new X509SecurityKey(cert)
                 };
 
@@ -137,7 +207,36 @@ namespace SecurityMasterProject.Services
                 var validationParameters = new TokenValidationParameters
                 {
                     ValidateIssuer = true,
-                    ValidIssuer = "SecurityMasterclass",
+                    ValidIssuer = _issuer,
+                    IssuerSigningKey = new RsaSecurityKey(rsa)
+                };
+
+                var principal = handler.ValidateToken(token, validationParameters, out _);
+                _logger.LogInformation("[{ClassName}.{MethodName}] PEM validation SUCCESS for Subject: {Subject}", nameof(RsaService), methodName, principal.Identity?.Name);
+                return true;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning("[{ClassName}.{MethodName}] PEM validation FAILURE: {Message}", nameof(RsaService), methodName, ex.Message);
+                return false;
+            }
+        }
+
+        public bool ValidateWithPemContent(string token, string pemContent)
+        {
+            string methodName = nameof(ValidateWithPemContent);
+            _logger.LogInformation("[{ClassName}.{MethodName}] Starting PEM Content validation.", nameof(RsaService), methodName);
+            
+            try
+            {
+                var handler = new JwtSecurityTokenHandler();
+                var rsa = RSA.Create();
+                rsa.ImportFromPem(pemContent);
+
+                var validationParameters = new TokenValidationParameters
+                {
+                    ValidateIssuer = true,
+                    ValidIssuer = _issuer,
                     IssuerSigningKey = new RsaSecurityKey(rsa)
                 };
 
@@ -170,6 +269,30 @@ namespace SecurityMasterProject.Services
             }
         }
 
+        public string EncryptWithExternalKey(string plainText, string modulus, string exponent)
+        {
+            string methodName = nameof(EncryptWithExternalKey);
+            _logger.LogInformation("[{ClassName}.{MethodName}] Encrypting data using External Public Key.", nameof(RsaService), methodName);
+            try 
+            {
+                using var rsa = RSA.Create();
+                rsa.ImportParameters(new RSAParameters
+                {
+                    Modulus = Base64UrlEncoder.DecodeBytes(modulus),
+                    Exponent = Base64UrlEncoder.DecodeBytes(exponent)
+                });
+
+                byte[] data = Encoding.UTF8.GetBytes(plainText);
+                byte[] encryptedData = rsa.Encrypt(data, RSAEncryptionPadding.OaepSHA256);
+                return Convert.ToBase64String(encryptedData);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError("[{ClassName}.{MethodName}] External Encryption failed: {Message}", nameof(RsaService), methodName, ex.Message);
+                throw;
+            }
+        }
+
         public string Decrypt(string cipherText)
         {
             string methodName = nameof(Decrypt);
@@ -187,7 +310,44 @@ namespace SecurityMasterProject.Services
             }
         }
 
-        // --- SECTION 6: RAW DATA SIGNING ---
+        // --- SECTION 6: COMBINED FLOW ---
+        public (bool isValid, string decryptedData, string subject) ValidateAndDecrypt(string token, string cipherText)
+        {
+            string methodName = nameof(ValidateAndDecrypt);
+            _logger.LogInformation("[{ClassName}.{MethodName}] Starting integrated Validation & Decryption.", nameof(RsaService), methodName);
+            
+            try
+            {
+                // 1. Validate Identity (Token)
+                var handler = new JwtSecurityTokenHandler();
+                var validationParameters = new TokenValidationParameters
+                {
+                    ValidateIssuer = true,
+                    ValidIssuer = _issuer,
+                    ValidateAudience = true,
+                    ValidAudience = "ProDevelopers",
+                    ValidateLifetime = true,
+                    IssuerSigningKey = new RsaSecurityKey(_privateRsa) // Server validates its own token
+                };
+
+                var principal = handler.ValidateToken(token, validationParameters, out _);
+                string subject = principal.Identity?.Name ?? "Unknown";
+                _logger.LogInformation("[{ClassName}.{MethodName}] Identity Verified: {Subject}", nameof(RsaService), methodName, subject);
+
+                // 2. Decrypt Content
+                string decryptedData = Decrypt(cipherText);
+                _logger.LogInformation("[{ClassName}.{MethodName}] Data Decrypted successfully.", nameof(RsaService), methodName);
+
+                return (true, decryptedData, subject);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning("[{ClassName}.{MethodName}] Flow failed: {Message}", nameof(RsaService), methodName, ex.Message);
+                return (false, string.Empty, string.Empty);
+            }
+        }
+
+        // --- SECTION 7: RAW DATA SIGNING ---
         public string SignData(string data)
         {
             string methodName = nameof(SignData);
@@ -259,6 +419,23 @@ namespace SecurityMasterProject.Services
             };
         }
 
-        public string GetPublicCertificate() => "BASE64_CERT_STRING_HERE";
+        public string GetPublicCertificate()
+        {
+            string methodName = nameof(GetPublicCertificate);
+            _logger.LogInformation("[{ClassName}.{MethodName}] Exporting RSA public key in PEM format.", nameof(RsaService), methodName);
+
+            // Export the public key parameters and create a new RSA instance with only the public key
+            var publicParameters = _privateRsa.ExportParameters(false);
+            using var publicRsa = RSA.Create();
+            publicRsa.ImportParameters(publicParameters);
+
+            // Export as SubjectPublicKeyInfo PEM (standard format for jwt.io, OpenSSL, etc.)
+            var publicKeyBytes = publicRsa.ExportSubjectPublicKeyInfo();
+            var pemString = "-----BEGIN PUBLIC KEY-----\n" +
+                            Convert.ToBase64String(publicKeyBytes, Base64FormattingOptions.InsertLineBreaks) +
+                            "\n-----END PUBLIC KEY-----";
+
+            return pemString;
+        }
     }
 }
