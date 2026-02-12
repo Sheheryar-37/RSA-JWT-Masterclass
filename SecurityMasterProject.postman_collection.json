@@ -471,6 +471,50 @@
                             "body": "{\n    \"cipherText\": \"encrypted_blob...\",\n    \"targetKeyId\": \"JWK-Manual-Input\"\n}"
                         }
                     ]
+                },
+                {
+                    "name": "2.4 Decrypt with External Key",
+                    "description": "Decrypt data using a PEM-formatted private key. Counterpart to encrypt-external: the private key holder decrypts what was encrypted with their public key.",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"cipherText\": \"{{cipher_text}}\",\n    \"pemPrivateKey\": \"-----BEGIN RSA PRIVATE KEY-----\\nPASTE_PEM_PRIVATE_KEY_HERE\\n-----END RSA PRIVATE KEY-----\"\n}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/Security/decrypt-external",
+                            "protocol": "http",
+                            "host": [
+                                "localhost"
+                            ],
+                            "port": "5031",
+                            "path": [
+                                "api",
+                                "Security",
+                                "decrypt-external"
+                            ]
+                        }
+                    },
+                    "response": [
+                        {
+                            "name": "Success: External Decryption",
+                            "status": "OK",
+                            "code": 200,
+                            "body": "{\n    \"plainText\": \"Confidential data for another party\",\n    \"keySource\": \"External PEM Private Key\"\n}"
+                        },
+                        {
+                            "name": "Error: Wrong Key / Invalid Cipher",
+                            "status": "Bad Request",
+                            "code": 400,
+                            "body": "{\n    \"error\": \"External decryption failed\",\n    \"message\": \"The parameter is incorrect.\"\n}"
+                        }
+                    ]
                 }
             ]
         },

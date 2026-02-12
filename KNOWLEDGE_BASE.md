@@ -35,11 +35,11 @@ To make complex security easy to understand, we established the following:
 
 ## 🛠 Project Architecture
 - **No Database**: Uses memory-based singleton services for demo clarity.
-- **Controllers**: `SecurityController` exposes 15 endpoints for tokenization, validation, encryption, signing, and metadata.
+- **Controllers**: `SecurityController` exposes 16 endpoints for tokenization, validation, encryption, signing, and metadata.
 - **Services**: `RsaService` is the heart of the project, containing the logic for all validation modes.
 - **Models**: `SecurityDtos.cs` and `SecurityModels.cs` define the API contracts.
 
-## 📊 Complete API Surface (15 Endpoints)
+## 📊 Complete API Surface (16 Endpoints)
 | Category | Endpoint | Method |
 | :--- | :--- | :--- |
 | Token Ops | `/api/Security/generate` | GET |
@@ -52,6 +52,7 @@ To make complex security easy to understand, we established the following:
 | Encryption | `/api/Security/encrypt` | POST |
 | Encryption | `/api/Security/decrypt` | POST |
 | Encryption | `/api/Security/encrypt-external` | POST |
+| Encryption | `/api/Security/decrypt-external` | POST |
 | Signing | `/api/Security/sign` | POST |
 | Signing | `/api/Security/verify` | POST |
 | Combined | `/api/Security/secure-consume` | POST |
@@ -64,7 +65,7 @@ To make complex security easy to understand, we established the following:
 - [x] Self-Contained JWT (JWK Header) implementation.
 - [x] Asymmetric Encryption & Digital Signatures.
 - [x] Combined Secure Consume flow.
-- [x] Postman collection for live testing (16 requests).
+- [x] Postman collection for live testing (17 requests).
 - [x] Comprehensive documentation (README, TECHNICAL_DOCS, KNOWLEDGE_BASE).
 - [ ] Add Entitlement/Role-based authorization (RBAC) deeper layers.
 - [ ] Implement Key Rotation simulations.

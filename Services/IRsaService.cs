@@ -23,6 +23,7 @@ namespace SecurityMasterProject.Services
         string Encrypt(string plainText);
         string EncryptWithExternalKey(string plainText, string modulus, string exponent);
         string Decrypt(string cipherText);
+        string DecryptWithExternalKey(string cipherText, string pemPrivateKey);
 
         // 4. Combined Flow
         (bool isValid, string decryptedData, string subject) ValidateAndDecrypt(string token, string cipherText);

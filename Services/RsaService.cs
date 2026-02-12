@@ -310,6 +310,29 @@ namespace SecurityMasterProject.Services
             }
         }
 
+        // Educational: Decrypt data using an external PEM private key.
+        // This is the counterpart to EncryptWithExternalKey.
+        // Scenario: Bob encrypted data with Alice's public key. Alice uses her private key (PEM) to decrypt it.
+        public string DecryptWithExternalKey(string cipherText, string pemPrivateKey)
+        {
+            string methodName = nameof(DecryptWithExternalKey);
+            _logger.LogInformation("[{ClassName}.{MethodName}] Decrypting data using External PEM Private Key.", nameof(RsaService), methodName);
+            try
+            {
+                using var rsa = RSA.Create();
+                rsa.ImportFromPem(pemPrivateKey);
+
+                byte[] data = Convert.FromBase64String(cipherText);
+                byte[] decryptedData = rsa.Decrypt(data, RSAEncryptionPadding.OaepSHA256);
+                return Encoding.UTF8.GetString(decryptedData);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError("[{ClassName}.{MethodName}] External Decryption failed: {Message}", nameof(RsaService), methodName, ex.Message);
+                throw;
+            }
+        }
+
         // --- SECTION 6: COMBINED FLOW ---
         public (bool isValid, string decryptedData, string subject) ValidateAndDecrypt(string token, string cipherText)
         {

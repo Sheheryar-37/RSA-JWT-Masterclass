@@ -42,6 +42,12 @@ namespace SecurityMasterProject.Models
         public string Exponent { get; set; } = string.Empty;
     }
 
+    public class ExternalDecryptRequest
+    {
+        public string CipherText { get; set; } = string.Empty;
+        public string PemPrivateKey { get; set; } = string.Empty;
+    }
+
     public class SecureConsumeRequest
     {
         public string Token { get; set; } = string.Empty;

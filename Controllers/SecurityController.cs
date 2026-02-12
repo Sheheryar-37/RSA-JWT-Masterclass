@@ -129,6 +129,23 @@ namespace SecurityMasterProject.Controllers
             }
         }
 
+        [HttpPost("decrypt-external")]
+        public IActionResult DecryptExternal([FromBody] ExternalDecryptRequest request)
+        {
+            string methodName = nameof(DecryptExternal);
+            _logger.LogInformation("[{ClassName}.{MethodName}] HTTP POST for external decryption using PEM private key.", nameof(SecurityController), methodName);
+            try
+            {
+                var plainText = _rsaService.DecryptWithExternalKey(request.CipherText, request.PemPrivateKey);
+                return Ok(new { PlainText = plainText, KeySource = "External PEM Private Key" });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError("[{ClassName}.{MethodName}] External decryption failed.", nameof(SecurityController), methodName);
+                return BadRequest(new { Error = "External decryption failed", Message = ex.Message });
+            }
+        }
+
         // --- 3. DATA SIGNING ---
 
         [HttpPost("sign")]

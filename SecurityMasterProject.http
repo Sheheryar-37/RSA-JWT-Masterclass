@@ -72,6 +72,15 @@ Content-Type: application/json
     "data": "PASTE_CIPHER_TEXT_HERE"
 }
 
+### 10b. Decrypt with External Key
+POST {{base_url}}/api/Security/decrypt-external
+Content-Type: application/json
+
+{
+    "cipherText": "PASTE_CIPHER_HERE",
+    "pemPrivateKey": "-----BEGIN RSA PRIVATE KEY-----\nPASTE_PEM_PRIVATE_KEY_HERE\n-----END RSA PRIVATE KEY-----"
+}
+
 ### 11. Sign Data
 POST {{base_url}}/api/Security/sign
 Content-Type: application/json

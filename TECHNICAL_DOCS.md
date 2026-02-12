@@ -148,6 +148,7 @@ By including the `jwk` (JSON Web Key) parameter in the JWT **header**, we make t
 - `POST /api/Security/encrypt`: Uses our Public Key to turn text into a "Secret Code" (Base64 Cipher).
 - `POST /api/Security/decrypt`: Uses our Private Key to turn that Cipher back into original text.
 - `POST /api/Security/encrypt-external`: Simulates a third party encrypting data using *your* public key parameters.
+- `POST /api/Security/decrypt-external`: Decrypts data using a PEM-formatted private key. The counterpart to encrypt-external.
 - `POST /api/Security/secure-consume`: The "Power Endpoint". Validates a JWT AND decrypts data in a single call.
 
 ### 3. Raw Data Signing
