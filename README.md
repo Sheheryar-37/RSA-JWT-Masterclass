@@ -1,6 +1,6 @@
 # 🎓 RSA-JWT-Masterclass
 
-Welcome to the **RSA-JWT-Masterclass** demonstration project. This API is designed to teach you exactly how JWT validation works, from simple analogies to the deep mathematical "Padlock" system.
+Welcome to the **RSA-JWT-Masterclass** demonstration project. This API teaches JWT validation, multi-algorithm signing (HS256, RS256, ES256), RSA encryption, and flexible key management — from simple analogies to the deep mathematical "Padlock" system.
 
 ---
 
@@ -41,9 +41,23 @@ Check `RsaService.cs` to see four different ways we validate:
 ---
 
 ## 🛠 Project Structure
-- **/Controllers/SecurityController.cs**: The entry points for generating and testing tokens.
+- **/Controllers/SecurityController.cs**: The entry points — 20 endpoints for generating, validating, encrypting, and signing.
 - **/Services/RsaService.cs**: **READ THIS FILE FIRST**. Every line is commented with deep technical explanations.
 - **/Models/SecurityModels.cs**: The data structures for standard JSON Web Keys.
+- **/CRYPTO_GUIDE.md**: 📖 Deep dive into PEM format, X.509 certificates, ECDSA vs RSA, encryption padding modes, and key import walkthroughs.
+
+---
+
+## 🔑 Multi-Algorithm Support
+This project generates **3 key types** at startup:
+
+| Algorithm | Type | Can Sign? | Can Encrypt? | Key |
+|-----------|------|-----------|-------------|-----|
+| **HS256** | Symmetric (HMAC) | ✅ | ❌ | Same secret for sign & verify |
+| **RS256** | Asymmetric (RSA) | ✅ | ✅ | Private signs, Public verifies |
+| **ES256** | Asymmetric (ECDSA) | ✅ | ❌ | Smaller keys, faster than RSA |
+
+All key material is logged at startup for educational purposes. Use the **Flexible APIs** (Section 6 in Postman) to generate and validate tokens with any algorithm.
 
 ---
 

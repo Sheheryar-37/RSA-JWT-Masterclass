@@ -215,5 +215,77 @@ namespace SecurityMasterProject.Controllers
             var pem = _rsaService.GetPublicCertificate();
             return Ok(new { PublicKeyPem = pem, Format = "PEM (SubjectPublicKeyInfo)", Usage = "Paste into jwt.io or any RSA verifier" });
         }
+
+        // --- 6. FLEXIBLE / CUSTOM APIs (Multi-Algorithm) ---
+
+        [HttpPost("generate-custom")]
+        public IActionResult GenerateCustomToken([FromBody] CustomTokenRequest request)
+        {
+            string methodName = nameof(GenerateCustomToken);
+            _logger.LogInformation("[{ClassName}.{MethodName}] HTTP POST for custom token generation. Algorithm: {Algorithm}", nameof(SecurityController), methodName, request.Algorithm);
+            try
+            {
+                var token = _rsaService.GenerateCustomToken(request.Algorithm, request.Claims, request.Headers);
+                return Ok(new { Token = token, Algorithm = request.Algorithm, ClaimsCount = request.Claims.Count, HeadersCount = request.Headers.Count });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError("[{ClassName}.{MethodName}] Custom token generation failed.", nameof(SecurityController), methodName);
+                return BadRequest(new { Error = "Token generation failed", Message = ex.Message });
+            }
+        }
+
+        [HttpPost("validate-custom")]
+        public IActionResult ValidateCustomToken([FromBody] CustomValidateRequest request)
+        {
+            string methodName = nameof(ValidateCustomToken);
+            _logger.LogInformation("[{ClassName}.{MethodName}] HTTP POST for custom token validation.", nameof(SecurityController), methodName);
+            try
+            {
+                var (isValid, message, subject) = _rsaService.ValidateCustomToken(
+                    request.Token, request.Algorithm, request.PublicKeyPem,
+                    request.Modulus, request.Exponent, request.HmacSecret);
+                return Ok(new { IsValid = isValid, Message = message, Subject = subject });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError("[{ClassName}.{MethodName}] Custom validation failed.", nameof(SecurityController), methodName);
+                return BadRequest(new { Error = "Validation failed", Message = ex.Message });
+            }
+        }
+
+        [HttpPost("encrypt-custom")]
+        public IActionResult EncryptCustom([FromBody] CustomEncryptRequest request)
+        {
+            string methodName = nameof(EncryptCustom);
+            _logger.LogInformation("[{ClassName}.{MethodName}] HTTP POST for custom encryption. Padding: {Algorithm}", nameof(SecurityController), methodName, request.Algorithm);
+            try
+            {
+                var cipherText = _rsaService.EncryptCustom(request.Data, request.Algorithm);
+                return Ok(new { CipherText = cipherText, Padding = request.Algorithm });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError("[{ClassName}.{MethodName}] Custom encryption failed.", nameof(SecurityController), methodName);
+                return BadRequest(new { Error = "Encryption failed", Message = ex.Message });
+            }
+        }
+
+        [HttpPost("decrypt-custom")]
+        public IActionResult DecryptCustom([FromBody] CustomDecryptRequest request)
+        {
+            string methodName = nameof(DecryptCustom);
+            _logger.LogInformation("[{ClassName}.{MethodName}] HTTP POST for custom decryption. Padding: {Algorithm}", nameof(SecurityController), methodName, request.Algorithm);
+            try
+            {
+                var plainText = _rsaService.DecryptCustom(request.Data, request.Algorithm);
+                return Ok(new { PlainText = plainText, Padding = request.Algorithm });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError("[{ClassName}.{MethodName}] Custom decryption failed.", nameof(SecurityController), methodName);
+                return BadRequest(new { Error = "Decryption failed", Message = ex.Message });
+            }
+        }
     }
 }

@@ -116,3 +116,44 @@ Content-Type: application/json
     "token": "PASTE_TOKEN_HERE",
     "cipherText": "PASTE_CIPHER_HERE"
 }
+
+### 15. Generate Custom Token (RS256/ES256/HS256)
+POST {{base_url}}/api/Security/generate-custom
+Content-Type: application/json
+
+{
+    "algorithm": "RS256",
+    "claims": { "sub": "ProUser", "role": "Admin" },
+    "headers": {}
+}
+
+### 16. Validate Custom Token (Auto-Detect)
+POST {{base_url}}/api/Security/validate-custom
+Content-Type: application/json
+
+{
+    "token": "PASTE_TOKEN_HERE",
+    "algorithm": null,
+    "publicKeyPem": null,
+    "modulus": null,
+    "exponent": null,
+    "hmacSecret": null
+}
+
+### 17. Encrypt Custom (with padding choice)
+POST {{base_url}}/api/Security/encrypt-custom
+Content-Type: application/json
+
+{
+    "data": "Secret data with custom padding",
+    "algorithm": "RSA-OAEP-256"
+}
+
+### 18. Decrypt Custom (must match encryption padding)
+POST {{base_url}}/api/Security/decrypt-custom
+Content-Type: application/json
+
+{
+    "data": "PASTE_CIPHER_HERE",
+    "algorithm": "RSA-OAEP-256"
+}

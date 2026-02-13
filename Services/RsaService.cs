@@ -17,16 +17,110 @@ namespace SecurityMasterProject.Services
     public class RsaService : IRsaService
     {
         private readonly ILogger<RsaService> _logger;
-        // We generate a single RSA key pair for this demo
+
+        // --- RSA Key Pair (Asymmetric: Sign + Encrypt) ---
         private readonly RSA _privateRsa;
         private readonly string _keyId = "masterclass-key-2026";
         private readonly string _issuer = "http://localhost:5031";
 
+        // --- ECDSA Key Pair (Asymmetric: Sign only, NO encryption) ---
+        private readonly ECDsa _ecDsa;
+        private readonly string _ecKeyId = "masterclass-ec-key-2026";
+
+        // --- HMAC Shared Secret (Symmetric: Same key for Sign + Verify) ---
+        private readonly byte[] _hmacSecret;
+        private readonly string _hmacKeyId = "masterclass-hmac-key-2026";
+
         public RsaService(ILogger<RsaService> logger)
         {
             _logger = logger;
-            _logger.LogInformation("[{ClassName}.{MethodName}] Initializing: Generating 2048-bit RSA key pair.", nameof(RsaService), "Constructor");
+            _logger.LogInformation("[{ClassName}.{MethodName}] Initializing: Generating keys for HS256, RS256, and ES256.", nameof(RsaService), "Constructor");
+
+            // ============================================================
+            // 1. RSA 2048-bit Key Pair (for RS256 signing + encryption)
+            // ============================================================
             _privateRsa = RSA.Create(2048);
+            LogRsaKeys();
+
+            // ============================================================
+            // 2. ECDSA P-256 Key Pair (for ES256 signing only)
+            // ============================================================
+            _ecDsa = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+            LogEcdsaKeys();
+
+            // ============================================================
+            // 3. HMAC 256-bit Shared Secret (for HS256 signing)
+            // ============================================================
+            _hmacSecret = new byte[32]; // 256 bits
+            RandomNumberGenerator.Fill(_hmacSecret);
+            LogHmacKey();
+
+            _logger.LogInformation("[{ClassName}.{MethodName}] All three key types generated successfully.", nameof(RsaService), "Constructor");
+        }
+
+        // --- KEY LOGGING HELPERS (Educational: logs all key material) ---
+
+        private void LogRsaKeys()
+        {
+            var rsaParams = _privateRsa.ExportParameters(false); // public only
+            var n = Base64UrlEncoder.Encode(rsaParams.Modulus);
+            var e = Base64UrlEncoder.Encode(rsaParams.Exponent);
+
+            // Private Key PEM (PKCS#8 - universal format)
+            var privateKeyPem = ExportRsaPrivateKeyPem();
+            // Public Key PEM (SubjectPublicKeyInfo - universal format)
+            var publicKeyPem = GetPublicCertificate();
+            // Public Key Base64 only (no PEM headers - like your other project stores it)
+            var publicKeyBase64 = Convert.ToBase64String(_privateRsa.ExportSubjectPublicKeyInfo());
+
+            _logger.LogInformation("[{ClassName}] === RSA KEY DETAILS (RS256) ===", nameof(RsaService));
+            _logger.LogInformation("[{ClassName}] RSA Private Key (PEM - PKCS#8 format):\n{PrivateKey}", nameof(RsaService), privateKeyPem);
+            _logger.LogInformation("[{ClassName}] RSA Public Key (PEM - SubjectPublicKeyInfo):\n{PublicKey}", nameof(RsaService), publicKeyPem);
+            _logger.LogInformation("[{ClassName}] RSA Public Key (Base64 only, no headers): {Base64}", nameof(RsaService), publicKeyBase64);
+            _logger.LogInformation("[{ClassName}] RSA JWKS: kid={Kid}, n={N}, e={E}", nameof(RsaService), _keyId, n, e);
+        }
+
+        private void LogEcdsaKeys()
+        {
+            var ecParams = _ecDsa.ExportParameters(false); // public only
+            var x = Base64UrlEncoder.Encode(ecParams.Q.X!);
+            var y = Base64UrlEncoder.Encode(ecParams.Q.Y!);
+
+            // Private Key PEM (PKCS#8)
+            var ecPrivatePem = "-----BEGIN PRIVATE KEY-----\n" +
+                Convert.ToBase64String(_ecDsa.ExportPkcs8PrivateKey(), Base64FormattingOptions.InsertLineBreaks) +
+                "\n-----END PRIVATE KEY-----";
+            // Private Key Base64 only (PKCS#8, like your other project)
+            var ecPrivateBase64 = Convert.ToBase64String(_ecDsa.ExportPkcs8PrivateKey());
+            // Public Key PEM (SubjectPublicKeyInfo)
+            var ecPublicPem = "-----BEGIN PUBLIC KEY-----\n" +
+                Convert.ToBase64String(_ecDsa.ExportSubjectPublicKeyInfo(), Base64FormattingOptions.InsertLineBreaks) +
+                "\n-----END PUBLIC KEY-----";
+            // Public Key Base64 only (like your other project)
+            var ecPublicBase64 = Convert.ToBase64String(_ecDsa.ExportSubjectPublicKeyInfo());
+
+            _logger.LogInformation("[{ClassName}] === ECDSA KEY DETAILS (ES256 / P-256) ===", nameof(RsaService));
+            _logger.LogInformation("[{ClassName}] ECDSA Private Key (PEM - PKCS#8):\n{PrivateKey}", nameof(RsaService), ecPrivatePem);
+            _logger.LogInformation("[{ClassName}] ECDSA Private Key (Base64 only - PKCS#8): {Base64}", nameof(RsaService), ecPrivateBase64);
+            _logger.LogInformation("[{ClassName}] ECDSA Public Key (PEM - SubjectPublicKeyInfo):\n{PublicKey}", nameof(RsaService), ecPublicPem);
+            _logger.LogInformation("[{ClassName}] ECDSA Public Key (Base64 only): {Base64}", nameof(RsaService), ecPublicBase64);
+            _logger.LogInformation("[{ClassName}] ECDSA JWKS: kid={Kid}, crv=P-256, x={X}, y={Y}", nameof(RsaService), _ecKeyId, x, y);
+        }
+
+        private void LogHmacKey()
+        {
+            var hmacBase64 = Convert.ToBase64String(_hmacSecret);
+            _logger.LogInformation("[{ClassName}] === HMAC KEY DETAILS (HS256) ===", nameof(RsaService));
+            _logger.LogInformation("[{ClassName}] HMAC Shared Secret (Base64): {Secret}", nameof(RsaService), hmacBase64);
+            _logger.LogWarning("[{ClassName}] ⚠️ HMAC is symmetric: the SAME secret is used for signing AND verifying. NEVER share this in production.", nameof(RsaService));
+        }
+
+        private string ExportRsaPrivateKeyPem()
+        {
+            var privateKeyBytes = _privateRsa.ExportPkcs8PrivateKey();
+            return "-----BEGIN PRIVATE KEY-----\n" +
+                Convert.ToBase64String(privateKeyBytes, Base64FormattingOptions.InsertLineBreaks) +
+                "\n-----END PRIVATE KEY-----";
         }
 
         // --- SECTION 1: SIGNING (Tokenization) ---
@@ -459,6 +553,237 @@ namespace SecurityMasterProject.Services
                             "\n-----END PUBLIC KEY-----";
 
             return pemString;
+        }
+
+        // --- SECTION 8: FLEXIBLE / CUSTOM APIs (Multi-Algorithm) ---
+
+        /// <summary>
+        /// Generate a JWT signed with the specified algorithm (HS256, RS256, ES256).
+        /// Allows custom claims and header values.
+        /// </summary>
+        public string GenerateCustomToken(string algorithm, Dictionary<string, string> claims, Dictionary<string, string> headers)
+        {
+            string methodName = nameof(GenerateCustomToken);
+            _logger.LogInformation("[{ClassName}.{MethodName}] Generating custom token with algorithm: {Algorithm}", nameof(RsaService), methodName, algorithm);
+
+            var handler = new JwtSecurityTokenHandler();
+            SigningCredentials credentials;
+
+            switch (algorithm.ToUpperInvariant())
+            {
+                case "HS256":
+                    var hmacKey = new SymmetricSecurityKey(_hmacSecret) { KeyId = _hmacKeyId };
+                    credentials = new SigningCredentials(hmacKey, SecurityAlgorithms.HmacSha256);
+                    break;
+
+                case "RS256":
+                    credentials = new SigningCredentials(
+                        new RsaSecurityKey(_privateRsa) { KeyId = _keyId },
+                        SecurityAlgorithms.RsaSha256
+                    );
+                    break;
+
+                case "ES256":
+                    credentials = new SigningCredentials(
+                        new ECDsaSecurityKey(_ecDsa) { KeyId = _ecKeyId },
+                        SecurityAlgorithms.EcdsaSha256
+                    );
+                    break;
+
+                default:
+                    throw new ArgumentException($"Unsupported algorithm: {algorithm}. Supported: HS256, RS256, ES256");
+            }
+
+            // Build claims
+            var claimsList = new List<Claim>();
+            foreach (var kvp in claims)
+            {
+                claimsList.Add(new Claim(kvp.Key, kvp.Value));
+            }
+
+            var descriptor = new SecurityTokenDescriptor
+            {
+                Subject = new ClaimsIdentity(claimsList),
+                Expires = DateTime.UtcNow.AddHours(1),
+                Issuer = _issuer,
+                Audience = "ProDevelopers",
+                SigningCredentials = credentials
+            };
+
+            var token = handler.CreateToken(descriptor);
+            var jwtToken = token as JwtSecurityToken;
+
+            // Add custom headers if provided
+            if (jwtToken != null && headers.Count > 0)
+            {
+                foreach (var kvp in headers)
+                {
+                    jwtToken.Header[kvp.Key] = kvp.Value;
+                }
+            }
+
+            var tokenString = handler.WriteToken(token);
+            _logger.LogInformation("[{ClassName}.{MethodName}] Custom {Algorithm} token generated. Claims count: {ClaimsCount}", nameof(RsaService), methodName, algorithm, claims.Count);
+            return tokenString;
+        }
+
+        /// <summary>
+        /// Validate a JWT with flexible key options.
+        /// - If algorithm is null, auto-detects from token header.
+        /// - If no key is provided, uses internal key matching the algorithm.
+        /// - Supports PEM public key, JWKS (n+e for RSA), and HMAC secret.
+        /// </summary>
+        public (bool isValid, string message, string? subject) ValidateCustomToken(
+            string token, string? algorithm, string? publicKeyPem, string? modulus, string? exponent, string? hmacSecret)
+        {
+            string methodName = nameof(ValidateCustomToken);
+
+            try
+            {
+                var handler = new JwtSecurityTokenHandler();
+                var jwtToken = handler.ReadJwtToken(token);
+
+                // Auto-detect algorithm from token if not provided
+                string algo = algorithm ?? jwtToken.Header.Alg;
+                _logger.LogInformation("[{ClassName}.{MethodName}] Validating token with algorithm: {Algorithm} (auto-detected: {AutoDetected})", 
+                    nameof(RsaService), methodName, algo, algorithm == null);
+
+                SecurityKey signingKey;
+
+                switch (algo.ToUpperInvariant())
+                {
+                    case "HS256":
+                        if (!string.IsNullOrEmpty(hmacSecret))
+                        {
+                            // User provided their own HMAC secret
+                            signingKey = new SymmetricSecurityKey(Convert.FromBase64String(hmacSecret));
+                            _logger.LogInformation("[{ClassName}.{MethodName}] Using user-provided HMAC secret.", nameof(RsaService), methodName);
+                        }
+                        else
+                        {
+                            // Use internal HMAC secret
+                            signingKey = new SymmetricSecurityKey(_hmacSecret);
+                            _logger.LogInformation("[{ClassName}.{MethodName}] Using internal HMAC secret.", nameof(RsaService), methodName);
+                        }
+                        break;
+
+                    case "RS256":
+                        if (!string.IsNullOrEmpty(publicKeyPem))
+                        {
+                            // User provided PEM public key
+                            var rsa = RSA.Create();
+                            rsa.ImportFromPem(publicKeyPem);
+                            signingKey = new RsaSecurityKey(rsa);
+                            _logger.LogInformation("[{ClassName}.{MethodName}] Using user-provided RSA PEM public key.", nameof(RsaService), methodName);
+                        }
+                        else if (!string.IsNullOrEmpty(modulus) && !string.IsNullOrEmpty(exponent))
+                        {
+                            // User provided JWKS (n + e)
+                            var rsaParams = new RSAParameters
+                            {
+                                Modulus = Base64UrlEncoder.DecodeBytes(modulus),
+                                Exponent = Base64UrlEncoder.DecodeBytes(exponent)
+                            };
+                            signingKey = new RsaSecurityKey(rsaParams);
+                            _logger.LogInformation("[{ClassName}.{MethodName}] Using user-provided JWKS (n, e) values.", nameof(RsaService), methodName);
+                        }
+                        else
+                        {
+                            // Use internal RSA key
+                            signingKey = new RsaSecurityKey(_privateRsa);
+                            _logger.LogInformation("[{ClassName}.{MethodName}] Using internal RSA key.", nameof(RsaService), methodName);
+                        }
+                        break;
+
+                    case "ES256":
+                        if (!string.IsNullOrEmpty(publicKeyPem))
+                        {
+                            // User provided PEM public key for ECDSA
+                            var ec = ECDsa.Create();
+                            ec.ImportFromPem(publicKeyPem);
+                            signingKey = new ECDsaSecurityKey(ec);
+                            _logger.LogInformation("[{ClassName}.{MethodName}] Using user-provided ECDSA PEM public key.", nameof(RsaService), methodName);
+                        }
+                        else
+                        {
+                            // Use internal ECDSA key
+                            signingKey = new ECDsaSecurityKey(_ecDsa);
+                            _logger.LogInformation("[{ClassName}.{MethodName}] Using internal ECDSA key.", nameof(RsaService), methodName);
+                        }
+                        break;
+
+                    default:
+                        return (false, $"Unsupported algorithm: {algo}. Supported: HS256, RS256, ES256", null);
+                }
+
+                var validationParameters = new TokenValidationParameters
+                {
+                    ValidateIssuer = true,
+                    ValidIssuer = _issuer,
+                    ValidateAudience = true,
+                    ValidAudience = "ProDevelopers",
+                    ValidateLifetime = true,
+                    IssuerSigningKey = signingKey
+                };
+
+                var principal = handler.ValidateToken(token, validationParameters, out _);
+                var subject = principal.Identity?.Name ?? principal.FindFirst("sub")?.Value;
+                _logger.LogInformation("[{ClassName}.{MethodName}] Custom validation SUCCESS. Algorithm: {Algorithm}, Subject: {Subject}", nameof(RsaService), methodName, algo, subject);
+                return (true, $"Token is valid. Algorithm: {algo}", subject);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning("[{ClassName}.{MethodName}] Custom validation FAILED: {Message}", nameof(RsaService), methodName, ex.Message);
+                return (false, $"Validation failed: {ex.Message}", null);
+            }
+        }
+
+        /// <summary>
+        /// Encrypt data with a selectable RSA padding mode.
+        /// RSA-OAEP-256 (SHA-256, most secure), RSA-OAEP (SHA-1), RSA-PKCS1 (legacy, vulnerable).
+        /// Note: Only RSA can encrypt. ECDSA and HMAC cannot.
+        /// </summary>
+        public string EncryptCustom(string plainText, string algorithm)
+        {
+            string methodName = nameof(EncryptCustom);
+            _logger.LogInformation("[{ClassName}.{MethodName}] Encrypting with padding: {Algorithm}", nameof(RsaService), methodName, algorithm);
+
+            var padding = GetRsaPadding(algorithm);
+            byte[] data = Encoding.UTF8.GetBytes(plainText);
+            byte[] encrypted = _privateRsa.Encrypt(data, padding);
+
+            _logger.LogInformation("[{ClassName}.{MethodName}] Encryption successful. Padding: {Padding}", nameof(RsaService), methodName, algorithm);
+            return Convert.ToBase64String(encrypted);
+        }
+
+        /// <summary>
+        /// Decrypt data with a selectable RSA padding mode. Must match the padding used for encryption.
+        /// </summary>
+        public string DecryptCustom(string cipherText, string algorithm)
+        {
+            string methodName = nameof(DecryptCustom);
+            _logger.LogInformation("[{ClassName}.{MethodName}] Decrypting with padding: {Algorithm}", nameof(RsaService), methodName, algorithm);
+
+            var padding = GetRsaPadding(algorithm);
+            byte[] data = Convert.FromBase64String(cipherText);
+            byte[] decrypted = _privateRsa.Decrypt(data, padding);
+
+            _logger.LogInformation("[{ClassName}.{MethodName}] Decryption successful. Padding: {Padding}", nameof(RsaService), methodName, algorithm);
+            return Encoding.UTF8.GetString(decrypted);
+        }
+
+        /// <summary>
+        /// Maps algorithm string to .NET RSAEncryptionPadding enum.
+        /// </summary>
+        private RSAEncryptionPadding GetRsaPadding(string algorithm)
+        {
+            return algorithm.ToUpperInvariant() switch
+            {
+                "RSA-OAEP-256" => RSAEncryptionPadding.OaepSHA256,
+                "RSA-OAEP" => RSAEncryptionPadding.OaepSHA1,
+                "RSA-PKCS1" => RSAEncryptionPadding.Pkcs1,
+                _ => throw new ArgumentException($"Unsupported encryption padding: {algorithm}. Supported: RSA-OAEP-256, RSA-OAEP, RSA-PKCS1")
+            };
         }
     }
 }

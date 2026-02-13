@@ -35,11 +35,11 @@ To make complex security easy to understand, we established the following:
 
 ## 🛠 Project Architecture
 - **No Database**: Uses memory-based singleton services for demo clarity.
-- **Controllers**: `SecurityController` exposes 16 endpoints for tokenization, validation, encryption, signing, and metadata.
+- **Controllers**: `SecurityController` exposes 20 endpoints for tokenization, validation, encryption, signing, metadata, and flexible multi-algorithm APIs.
 - **Services**: `RsaService` is the heart of the project, containing the logic for all validation modes.
 - **Models**: `SecurityDtos.cs` and `SecurityModels.cs` define the API contracts.
 
-## 📊 Complete API Surface (16 Endpoints)
+## 📊 Complete API Surface (20 Endpoints)
 | Category | Endpoint | Method |
 | :--- | :--- | :--- |
 | Token Ops | `/api/Security/generate` | GET |
@@ -58,6 +58,10 @@ To make complex security easy to understand, we established the following:
 | Combined | `/api/Security/secure-consume` | POST |
 | Metadata | `/api/Security/key-info` | GET |
 | Metadata | `/api/Security/public-key` | GET |
+| Custom | `/api/Security/generate-custom` | POST |
+| Custom | `/api/Security/validate-custom` | POST |
+| Custom | `/api/Security/encrypt-custom` | POST |
+| Custom | `/api/Security/decrypt-custom` | POST |
 
 ## 📝 Ongoing Scope & Next Steps
 - [x] Initial RSA/JWT Setup.
@@ -65,8 +69,10 @@ To make complex security easy to understand, we established the following:
 - [x] Self-Contained JWT (JWK Header) implementation.
 - [x] Asymmetric Encryption & Digital Signatures.
 - [x] Combined Secure Consume flow.
-- [x] Postman collection for live testing (17 requests).
-- [x] Comprehensive documentation (README, TECHNICAL_DOCS, KNOWLEDGE_BASE).
+- [x] Postman collection for live testing (23 requests across 6 sections).
+- [x] Comprehensive documentation (README, TECHNICAL_DOCS, KNOWLEDGE_BASE, CRYPTO_GUIDE).
+- [x] Multi-algorithm support (HS256, RS256, ES256) with flexible APIs.
+- [x] CRYPTO_GUIDE.md with PEM, X.509, padding modes, and algorithm deep dives.
 - [ ] Add Entitlement/Role-based authorization (RBAC) deeper layers.
 - [ ] Implement Key Rotation simulations.
 

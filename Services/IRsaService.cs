@@ -31,5 +31,11 @@ namespace SecurityMasterProject.Services
         // 5. Raw Data Signing
         string SignData(string data);
         bool VerifyData(string data, string signature);
+
+        // 6. Flexible / Custom APIs (Multi-Algorithm)
+        string GenerateCustomToken(string algorithm, Dictionary<string, string> claims, Dictionary<string, string> headers);
+        (bool isValid, string message, string? subject) ValidateCustomToken(string token, string? algorithm, string? publicKeyPem, string? modulus, string? exponent, string? hmacSecret);
+        string EncryptCustom(string plainText, string algorithm);
+        string DecryptCustom(string cipherText, string algorithm);
     }
 }

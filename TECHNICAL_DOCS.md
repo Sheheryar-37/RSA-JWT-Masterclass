@@ -159,6 +159,16 @@ By including the `jwk` (JSON Web Key) parameter in the JWT **header**, we make t
 - `GET /api/Security/key-info`: Returns technical metadata about the server's current RSA key (Size, Algorithm, etc).
 - `GET /api/Security/public-key`: Exports the RSA public key in PEM format. Paste this directly into `jwt.io` or any RSA verifier.
 
+### 5. Flexible / Custom APIs (Multi-Algorithm)
+- `POST /api/Security/generate-custom`: Generate a JWT with custom algorithm (**HS256**, **RS256**, **ES256**), custom claims, and custom headers.
+- `POST /api/Security/validate-custom`: Validate any token. Auto-detects algorithm from token header. Supports user-provided PEM, JWKS (n+e), HMAC secret, or uses internal keys.
+- `POST /api/Security/encrypt-custom`: Encrypt with selectable RSA padding: **RSA-OAEP-256** (default, SHA-256), **RSA-OAEP** (SHA-1), **RSA-PKCS1** (legacy).
+- `POST /api/Security/decrypt-custom`: Decrypt with matching padding mode.
+
+> **Note**: Only RSA can encrypt data. ECDSA (ES256) and HMAC (HS256) are signing-only.
+
+> For deep cryptographic explanations (PEM formats, X.509 certificates, padding modes, algorithm comparison), see **CRYPTO_GUIDE.md**.
+
 ---
 
 ## 📝 Logging with Serilog

@@ -851,6 +851,238 @@
                     ]
                 }
             ]
+        },
+        {
+            "name": "6. Flexible / Custom APIs (Multi-Algorithm)",
+            "description": "Generate tokens with any algorithm (HS256/RS256/ES256), validate with custom keys, and encrypt/decrypt with selectable padding.",
+            "item": [
+                {
+                    "name": "6.1 Generate Custom Token (RS256)",
+                    "description": "Generate a JWT with custom algorithm, claims, and headers. Supported algorithms: HS256, RS256, ES256.",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"algorithm\": \"RS256\",\n    \"claims\": {\n        \"sub\": \"ProUser\",\n        \"role\": \"Admin\",\n        \"department\": \"Engineering\"\n    },\n    \"headers\": {}\n}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/Security/generate-custom",
+                            "host": [
+                                "localhost"
+                            ],
+                            "port": "5031",
+                            "path": [
+                                "api",
+                                "Security",
+                                "generate-custom"
+                            ]
+                        }
+                    },
+                    "response": [
+                        {
+                            "name": "Success: RS256 Token",
+                            "status": "OK",
+                            "code": 200,
+                            "body": "{\n    \"token\": \"eyJhbGciOiJSUzI1NiIs...\",\n    \"algorithm\": \"RS256\",\n    \"claimsCount\": 3,\n    \"headersCount\": 0\n}"
+                        }
+                    ]
+                },
+                {
+                    "name": "6.2 Generate Custom Token (ES256)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"algorithm\": \"ES256\",\n    \"claims\": {\n        \"sub\": \"ECUser\",\n        \"scope\": \"read:data\"\n    },\n    \"headers\": {}\n}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/Security/generate-custom",
+                            "host": [
+                                "localhost"
+                            ],
+                            "port": "5031",
+                            "path": [
+                                "api",
+                                "Security",
+                                "generate-custom"
+                            ]
+                        }
+                    },
+                    "response": [
+                        {
+                            "name": "Success: ES256 Token",
+                            "status": "OK",
+                            "code": 200,
+                            "body": "{\n    \"token\": \"eyJhbGciOiJFUzI1NiIs...\",\n    \"algorithm\": \"ES256\",\n    \"claimsCount\": 2\n}"
+                        }
+                    ]
+                },
+                {
+                    "name": "6.3 Generate Custom Token (HS256)",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"algorithm\": \"HS256\",\n    \"claims\": {\n        \"sub\": \"InternalService\",\n        \"service\": \"PaymentGateway\"\n    },\n    \"headers\": {}\n}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/Security/generate-custom",
+                            "host": [
+                                "localhost"
+                            ],
+                            "port": "5031",
+                            "path": [
+                                "api",
+                                "Security",
+                                "generate-custom"
+                            ]
+                        }
+                    },
+                    "response": [
+                        {
+                            "name": "Success: HS256 Token",
+                            "status": "OK",
+                            "code": 200,
+                            "body": "{\n    \"token\": \"eyJhbGciOiJIUzI1NiIs...\",\n    \"algorithm\": \"HS256\",\n    \"claimsCount\": 2\n}"
+                        }
+                    ]
+                },
+                {
+                    "name": "6.4 Validate Custom Token (Auto-Detect)",
+                    "description": "Validate a token. Algorithm auto-detected from token header. If no key provided, uses internal key.",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"token\": \"PASTE_TOKEN_HERE\",\n    \"algorithm\": null,\n    \"publicKeyPem\": null,\n    \"modulus\": null,\n    \"exponent\": null,\n    \"hmacSecret\": null\n}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/Security/validate-custom",
+                            "host": [
+                                "localhost"
+                            ],
+                            "port": "5031",
+                            "path": [
+                                "api",
+                                "Security",
+                                "validate-custom"
+                            ]
+                        }
+                    },
+                    "response": [
+                        {
+                            "name": "Success: Valid Token",
+                            "status": "OK",
+                            "code": 200,
+                            "body": "{\n    \"isValid\": true,\n    \"message\": \"Token is valid. Algorithm: RS256\",\n    \"subject\": \"ProUser\"\n}"
+                        },
+                        {
+                            "name": "Failed: Invalid Token",
+                            "status": "OK",
+                            "code": 200,
+                            "body": "{\n    \"isValid\": false,\n    \"message\": \"Validation failed: Lifetime validation failed.\",\n    \"subject\": null\n}"
+                        }
+                    ]
+                },
+                {
+                    "name": "6.5 Encrypt Custom (RSA-OAEP-256)",
+                    "description": "Encrypt data with selectable padding. Options: RSA-OAEP-256 (default, most secure), RSA-OAEP (SHA-1), RSA-PKCS1 (legacy).",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"data\": \"Top Secret with custom padding\",\n    \"algorithm\": \"RSA-OAEP-256\"\n}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/Security/encrypt-custom",
+                            "host": [
+                                "localhost"
+                            ],
+                            "port": "5031",
+                            "path": [
+                                "api",
+                                "Security",
+                                "encrypt-custom"
+                            ]
+                        }
+                    },
+                    "response": [
+                        {
+                            "name": "Success",
+                            "status": "OK",
+                            "code": 200,
+                            "body": "{\n    \"cipherText\": \"encrypted_base64...\",\n    \"padding\": \"RSA-OAEP-256\"\n}"
+                        }
+                    ]
+                },
+                {
+                    "name": "6.6 Decrypt Custom (RSA-OAEP-256)",
+                    "description": "Decrypt data. Must use the SAME padding as encryption.",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"data\": \"PASTE_CIPHER_TEXT_HERE\",\n    \"algorithm\": \"RSA-OAEP-256\"\n}"
+                        },
+                        "url": {
+                            "raw": "{{base_url}}/api/Security/decrypt-custom",
+                            "host": [
+                                "localhost"
+                            ],
+                            "port": "5031",
+                            "path": [
+                                "api",
+                                "Security",
+                                "decrypt-custom"
+                            ]
+                        }
+                    },
+                    "response": [
+                        {
+                            "name": "Success",
+                            "status": "OK",
+                            "code": 200,
+                            "body": "{\n    \"plainText\": \"Top Secret with custom padding\",\n    \"padding\": \"RSA-OAEP-256\"\n}"
+                        }
+                    ]
+                }
+            ]
         }
     ],
     "variable": [
